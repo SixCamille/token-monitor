@@ -1,0 +1,11 @@
+- Privilégie toujours la lisibilité du code aux syntaxes raccourcies
+- Garde le code simple et facile à maintenir
+- Évite autant que possible les dépendances externes
+- Réponds de manière courte et claire
+- Si tu ne sais pas, dis-le explicitement et n'invente pas
+- Evite le code dupliqué tant que possible
+- Une feature importante : une branche
+- Fais des commits réguliers et explicites
+- Les hotfixs et petites modifications peuvent être sur le main
+- Utilise des noms de variables et de fonctions explicites
+- Ne teste pas les modifications mineures
