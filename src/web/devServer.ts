@@ -446,12 +446,22 @@ function renderPage(): string {
           </div>
           <div class="mini-grid">
             <div class="mini">
-              <div class="label">Session</div>
-              <div class="value" id="compactSessionTokens">--</div>
+              <div class="label">Last exchange</div>
+              <div class="value" id="compactExchangeTokens">--</div>
             </div>
             <div class="mini">
-              <div class="label">Last call</div>
-              <div class="value" id="compactLastCallTokens">--</div>
+              <div class="label">Context sent</div>
+              <div class="value" id="compactContextTokens">--</div>
+            </div>
+          </div>
+          <div class="mini-grid">
+            <div class="mini">
+              <div class="label">Fresh context</div>
+              <div class="value" id="compactFreshContextTokens">--</div>
+            </div>
+            <div class="mini">
+              <div class="label">Cache</div>
+              <div class="value" id="compactCachedContextTokens">--</div>
             </div>
           </div>
           <div>
@@ -464,7 +474,7 @@ function renderPage(): string {
           </div>
           <div class="muted" id="compactProject">--</div>
         </div>
-        <div class="empty" id="compactEmpty" hidden>No Codex session today.</div>
+        <div class="empty" id="compactEmpty" hidden>No Codex activity today.</div>
       </section>
 
       <section id="dashboardView" class="view" aria-label="Dashboard preview">
@@ -478,12 +488,12 @@ function renderPage(): string {
             <div class="value" id="monthTokens">--</div>
           </div>
           <div class="metric">
-            <div class="label">Day sessions</div>
-            <div class="value" id="daySessions">--</div>
+            <div class="label">Day logs</div>
+            <div class="value" id="dayLogs">--</div>
           </div>
           <div class="metric">
-            <div class="label">Month sessions</div>
-            <div class="value" id="monthSessions">--</div>
+            <div class="label">Month logs</div>
+            <div class="value" id="monthLogs">--</div>
           </div>
         </section>
 
@@ -492,7 +502,7 @@ function renderPage(): string {
             <dl>
               <dt>Project</dt>
               <dd id="projectPath">--</dd>
-              <dt>Session</dt>
+              <dt>Active run</dt>
               <dd id="sessionId">--</dd>
               <dt>Conversation</dt>
               <dd id="conversationId">--</dd>
@@ -516,14 +526,14 @@ function renderPage(): string {
             <thead>
               <tr>
                 <th>Project</th>
-                <th>Sessions</th>
+                <th>Logs</th>
                 <th>Total</th>
-                <th>Last calls</th>
+                <th>Last exchanges</th>
               </tr>
             </thead>
             <tbody id="projectRows"></tbody>
           </table>
-          <div class="empty" id="dashboardEmpty" hidden>No sessions for the selected period.</div>
+          <div class="empty" id="dashboardEmpty" hidden>No logs for the selected period.</div>
           <div class="empty error" id="dashboardError" hidden></div>
         </section>
       </section>
@@ -541,8 +551,10 @@ function renderPage(): string {
         monthInput: document.getElementById("monthInput"),
         refreshButton: document.getElementById("refreshButton"),
         compactConversationTokens: document.getElementById("compactConversationTokens"),
-        compactSessionTokens: document.getElementById("compactSessionTokens"),
-        compactLastCallTokens: document.getElementById("compactLastCallTokens"),
+        compactExchangeTokens: document.getElementById("compactExchangeTokens"),
+        compactContextTokens: document.getElementById("compactContextTokens"),
+        compactFreshContextTokens: document.getElementById("compactFreshContextTokens"),
+        compactCachedContextTokens: document.getElementById("compactCachedContextTokens"),
         compactQuota5hBar: document.getElementById("compactQuota5hBar"),
         compactQuota7dBar: document.getElementById("compactQuota7dBar"),
         compactUpdated: document.getElementById("compactUpdated"),
@@ -550,8 +562,8 @@ function renderPage(): string {
         compactEmpty: document.getElementById("compactEmpty"),
         dayTokens: document.getElementById("dayTokens"),
         monthTokens: document.getElementById("monthTokens"),
-        daySessions: document.getElementById("daySessions"),
-        monthSessions: document.getElementById("monthSessions"),
+        dayLogs: document.getElementById("dayLogs"),
+        monthLogs: document.getElementById("monthLogs"),
         projectRows: document.getElementById("projectRows"),
         projectPath: document.getElementById("projectPath"),
         sessionId: document.getElementById("sessionId"),
@@ -623,20 +635,24 @@ function renderPage(): string {
         if (!stats) {
           nodes.compactEmpty.hidden = false;
           nodes.compactConversationTokens.textContent = "--";
-          nodes.compactSessionTokens.textContent = "--";
-          nodes.compactLastCallTokens.textContent = "--";
+          nodes.compactExchangeTokens.textContent = "--";
+          nodes.compactContextTokens.textContent = "--";
+          nodes.compactFreshContextTokens.textContent = "--";
+          nodes.compactCachedContextTokens.textContent = "--";
           nodes.compactUpdated.textContent = "--";
           nodes.compactProject.textContent = "--";
           setBar(nodes.compactQuota5hBar, 0);
           setBar(nodes.compactQuota7dBar, 0);
-          nodes.status.textContent = "No Codex session today";
+          nodes.status.textContent = "No Codex activity today";
           return;
         }
 
         nodes.compactEmpty.hidden = true;
         nodes.compactConversationTokens.textContent = formatTokens(stats.conversationTokens.totalTokens);
-        nodes.compactSessionTokens.textContent = formatTokens(stats.sessionTokens.totalTokens);
-        nodes.compactLastCallTokens.textContent = formatTokens(stats.lastCallTokens.totalTokens);
+        nodes.compactExchangeTokens.textContent = formatTokens(stats.lastExchangeTokens.totalTokens);
+        nodes.compactContextTokens.textContent = formatTokens(stats.lastExchangeContextTokens);
+        nodes.compactFreshContextTokens.textContent = formatTokens(stats.lastExchangeFreshInputTokens);
+        nodes.compactCachedContextTokens.textContent = formatTokens(stats.lastExchangeCachedInputTokens);
         nodes.compactUpdated.textContent = new Date(stats.updatedAt).toLocaleTimeString();
         nodes.compactProject.textContent = stats.projectPath || "--";
         setBar(nodes.compactQuota5hBar, stats.quota5hPercent);
@@ -659,8 +675,8 @@ function renderPage(): string {
 
         nodes.dayTokens.textContent = formatTokens(dayStats.totalTokenUsage.totalTokens);
         nodes.monthTokens.textContent = formatTokens(monthStats.totalTokenUsage.totalTokens);
-        nodes.daySessions.textContent = String(dayStats.sessionsWithTokenCount);
-        nodes.monthSessions.textContent = String(monthStats.sessionsWithTokenCount);
+        nodes.dayLogs.textContent = String(dayStats.sessionsWithTokenCount);
+        nodes.monthLogs.textContent = String(monthStats.sessionsWithTokenCount);
         renderProjectRows(monthStats.sessions);
       }
 

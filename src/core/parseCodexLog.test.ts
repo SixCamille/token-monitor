@@ -74,6 +74,8 @@ test("parses session metadata and the last token_count event", () => {
   });
   assert.equal(result.lastTokenCount?.totalTokenUsage.totalTokens, 130);
   assert.equal(result.lastTokenCount?.lastTokenUsage.totalTokens, 13);
+  assert.equal(result.tokenCounts.length, 1);
+  assert.equal(result.currentTurnTokenCounts.length, 1);
   assert.equal(result.lastTokenCount?.rateLimits?.primary?.usedPercent, 56);
   assert.equal(result.lastTokenCount?.rateLimits?.secondary?.usedPercent, 100);
   assert.equal(result.lastTokenCount?.planType, "plus");
@@ -90,6 +92,8 @@ test("aggregates token usage across parsed sessions", () => {
         filePath: "first.jsonl",
         parsedLineCount: 2,
         skippedLineCount: 0,
+        tokenCounts: [],
+        currentTurnTokenCounts: [],
         lastTokenCount: {
           totalTokenUsage: {
             inputTokens: 100,
@@ -111,6 +115,8 @@ test("aggregates token usage across parsed sessions", () => {
         filePath: "second.jsonl",
         parsedLineCount: 2,
         skippedLineCount: 0,
+        tokenCounts: [],
+        currentTurnTokenCounts: [],
         lastTokenCount: {
           totalTokenUsage: {
             inputTokens: 200,
@@ -148,3 +154,57 @@ test("aggregates token usage across parsed sessions", () => {
     totalTokens: 35,
   });
 });
+
+test("tracks token_count events for the current user turn", () => {
+  const content = [
+    JSON.stringify({
+      type: "event_msg",
+      payload: {
+        type: "user_message",
+      },
+    }),
+    tokenCountLine(100, 10),
+    tokenCountLine(180, 20),
+    JSON.stringify({
+      type: "event_msg",
+      payload: {
+        type: "user_message",
+      },
+    }),
+    tokenCountLine(260, 30),
+    tokenCountLine(350, 40),
+  ].join("\n");
+
+  const result = parseCodexLogContent(content, "turns.jsonl");
+
+  assert.equal(result.tokenCounts.length, 4);
+  assert.equal(result.currentTurnTokenCounts.length, 2);
+  assert.deepEqual(
+    result.currentTurnTokenCounts.map((tokenCount) => tokenCount.lastTokenUsage.totalTokens),
+    [30, 40],
+  );
+  assert.equal(result.lastTokenCount?.lastTokenUsage.totalTokens, 40);
+});
+
+function tokenCountLine(totalTokens: number, lastTokens: number): string {
+  return JSON.stringify({
+    type: "event_msg",
+    payload: {
+      type: "token_count",
+      info: {
+        total_token_usage: tokenUsage(totalTokens),
+        last_token_usage: tokenUsage(lastTokens),
+      },
+    },
+  });
+}
+
+function tokenUsage(totalTokens: number): Record<string, number> {
+  return {
+    input_tokens: totalTokens,
+    cached_input_tokens: 0,
+    output_tokens: 0,
+    reasoning_output_tokens: 0,
+    total_tokens: totalTokens,
+  };
+}

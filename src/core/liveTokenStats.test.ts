@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { buildLiveTokenStats } from "./liveTokenStats.js";
-import type { CodexLogParseResult, TokenUsage } from "./parseCodexLog.js";
+import type { CodexLogParseResult, CodexTokenCount, TokenUsage } from "./parseCodexLog.js";
 
 test("groups a child active session with its parentThreadId conversation", () => {
   const activeSession = session({
@@ -35,6 +35,11 @@ test("groups a child active session with its parentThreadId conversation", () =>
   assert.equal(stats.conversationId, "thread-root");
   assert.equal(stats.projectPath, "C:\\Users\\user\\git\\token-monitor");
   assert.equal(stats.sessionTokens.totalTokens, 300);
+  assert.equal(stats.lastExchangeTokens.totalTokens, 30);
+  assert.equal(stats.lastExchangeContextTokens, 30);
+  assert.equal(stats.lastExchangeCachedInputTokens, 0);
+  assert.equal(stats.lastExchangeFreshInputTokens, 30);
+  assert.equal(stats.lastExchangeModelCallCount, 1);
   assert.equal(stats.lastCallTokens.totalTokens, 30);
   assert.equal(stats.conversationTokens.totalTokens, 600);
   assert.equal(stats.sessionCount, 3);
@@ -49,6 +54,13 @@ test("groups a child active session with its parentThreadId conversation", () =>
     id: "thread-root",
     sessionCount: 3,
     tokens: usage(600),
+  });
+  assert.deepEqual(stats.lastExchange, {
+    tokens: usage(30),
+    contextTokens: 30,
+    cachedInputTokens: 0,
+    freshInputTokens: 30,
+    modelCallCount: 1,
   });
   assert.deepEqual(stats.project, {
     path: "C:\\Users\\user\\git\\token-monitor",
@@ -105,6 +117,15 @@ function session(input: {
       totalTokenUsage: usage(input.totalTokens),
       lastTokenUsage: usage(input.lastTokens),
     },
+    tokenCounts: [tokenCount(input.totalTokens, input.lastTokens)],
+    currentTurnTokenCounts: [tokenCount(input.totalTokens, input.lastTokens)],
+  };
+}
+
+function tokenCount(totalTokens: number, lastTokens: number): CodexTokenCount {
+  return {
+    totalTokenUsage: usage(totalTokens),
+    lastTokenUsage: usage(lastTokens),
   };
 }
 

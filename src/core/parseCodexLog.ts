@@ -49,6 +49,8 @@ export type CodexLogParseResult = {
   filePath: string;
   sessionMeta?: CodexSessionMeta;
   lastTokenCount?: CodexTokenCount;
+  tokenCounts: CodexTokenCount[];
+  currentTurnTokenCounts: CodexTokenCount[];
   parsedLineCount: number;
   skippedLineCount: number;
 };
@@ -225,6 +227,8 @@ export function buildScanResult(input: {
 export function parseCodexLogContent(content: string, filePath = ""): CodexLogParseResult {
   let sessionMeta: CodexSessionMeta | undefined;
   let lastTokenCount: CodexTokenCount | undefined;
+  const tokenCounts: CodexTokenCount[] = [];
+  let currentTurnTokenCounts: CodexTokenCount[] = [];
   let parsedLineCount = 0;
   let skippedLineCount = 0;
 
@@ -248,9 +252,15 @@ export function parseCodexLogContent(content: string, filePath = ""): CodexLogPa
       continue;
     }
 
+    if (isUserMessageEvent(event)) {
+      currentTurnTokenCounts = [];
+    }
+
     const tokenCount = parseTokenCountEvent(event);
     if (tokenCount) {
       lastTokenCount = tokenCount;
+      tokenCounts.push(tokenCount);
+      currentTurnTokenCounts.push(tokenCount);
     }
   }
 
@@ -258,6 +268,8 @@ export function parseCodexLogContent(content: string, filePath = ""): CodexLogPa
     filePath,
     sessionMeta,
     lastTokenCount,
+    tokenCounts,
+    currentTurnTokenCounts,
     parsedLineCount,
     skippedLineCount,
   };
@@ -360,6 +372,16 @@ function parseTokenCountEvent(event: JsonRecord): CodexTokenCount | undefined {
     planType: rateLimits?.planType,
     modelContextWindow: readOptionalNumber(info?.model_context_window),
   };
+}
+
+function isUserMessageEvent(event: JsonRecord): boolean {
+  const payload = isRecord(event.payload) ? event.payload : undefined;
+
+  if (event.type === "event_msg" && payload?.type === "user_message") {
+    return true;
+  }
+
+  return event.type === "response_item" && payload?.type === "message" && payload.role === "user";
 }
 
 function parseTokenUsage(value: unknown): TokenUsage | undefined {

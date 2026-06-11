@@ -20,6 +20,14 @@ export type LiveConversationStats = {
   tokens: TokenUsage;
 };
 
+export type LiveExchangeStats = {
+  tokens: TokenUsage;
+  contextTokens: number;
+  cachedInputTokens: number;
+  freshInputTokens: number;
+  modelCallCount: number;
+};
+
 export type LiveQuotaStats = {
   quota5hPercent?: number;
   quota7dPercent?: number;
@@ -37,6 +45,11 @@ export type LiveTokenStats = {
   projectPath?: string;
   sessionTokens: TokenUsage;
   conversationTokens: TokenUsage;
+  lastExchangeTokens: TokenUsage;
+  lastExchangeContextTokens: number;
+  lastExchangeCachedInputTokens: number;
+  lastExchangeFreshInputTokens: number;
+  lastExchangeModelCallCount: number;
   lastCallTokens: TokenUsage;
   quota5hPercent?: number;
   quota7dPercent?: number;
@@ -44,6 +57,7 @@ export type LiveTokenStats = {
   sessionCount: number;
   activeSession: LiveActiveSessionStats;
   conversation: LiveConversationStats;
+  lastExchange: LiveExchangeStats;
   quota: LiveQuotaStats;
   project: LiveProjectStats;
   updatedAt: string;
@@ -83,6 +97,7 @@ export function buildLiveTokenStats(input: {
 }): LiveTokenStats {
   const sessionTokens = input.activeSession.lastTokenCount?.totalTokenUsage ?? emptyTokenUsage();
   const lastCallTokens = input.activeSession.lastTokenCount?.lastTokenUsage ?? emptyTokenUsage();
+  const lastExchange = buildLastExchangeStats(input.activeSession.currentTurnTokenCounts);
   const conversationId = getConversationId(input.activeSession);
   const conversationSessions = conversationId
     ? input.sessions.filter((session) => getConversationId(session) === conversationId)
@@ -115,6 +130,11 @@ export function buildLiveTokenStats(input: {
     projectPath: project.path,
     sessionTokens,
     conversationTokens,
+    lastExchangeTokens: lastExchange.tokens,
+    lastExchangeContextTokens: lastExchange.contextTokens,
+    lastExchangeCachedInputTokens: lastExchange.cachedInputTokens,
+    lastExchangeFreshInputTokens: lastExchange.freshInputTokens,
+    lastExchangeModelCallCount: lastExchange.modelCallCount,
     lastCallTokens,
     quota5hPercent: quota.quota5hPercent,
     quota7dPercent: quota.quota7dPercent,
@@ -122,6 +142,7 @@ export function buildLiveTokenStats(input: {
     sessionCount: conversation.sessionCount,
     activeSession,
     conversation,
+    lastExchange,
     quota,
     project,
     updatedAt: (input.updatedAt ?? new Date()).toISOString(),
@@ -137,6 +158,21 @@ function sumSessionTokens(sessions: CodexLogParseResult[]): TokenUsage {
     (total, session) => addTokenUsage(total, session.lastTokenCount?.totalTokenUsage),
     emptyTokenUsage(),
   );
+}
+
+function buildLastExchangeStats(tokenCounts: CodexLogParseResult["currentTurnTokenCounts"]): LiveExchangeStats {
+  const tokens = tokenCounts.reduce<TokenUsage>(
+    (total, tokenCount) => addTokenUsage(total, tokenCount.lastTokenUsage),
+    emptyTokenUsage(),
+  );
+
+  return {
+    tokens,
+    contextTokens: tokens.inputTokens,
+    cachedInputTokens: tokens.cachedInputTokens,
+    freshInputTokens: Math.max(0, tokens.inputTokens - tokens.cachedInputTokens),
+    modelCallCount: tokenCounts.length,
+  };
 }
 
 function addTokenUsage(total: TokenUsage, value: TokenUsage | undefined): TokenUsage {
