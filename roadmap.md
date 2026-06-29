@@ -2,6 +2,8 @@
 
 ## Etat actuel
 
+Statut au 2026-06-29 : Phase 1 terminee, Phase 2 terminee, Phase 3 terminee, Phase 4 terminee. Le prochain jalon est la Phase 5 : watcher live.
+
 Le projet contient deja une base exploitable :
 
 - parser JSONL Codex dans `src/core/parseCodexLog.ts`
@@ -9,8 +11,18 @@ Le projet contient deja une base exploitable :
 - aggregation des tokens par session
 - calcul d'un etat UI compact dans `src/core/liveTokenStats.ts`
 - page web locale de preview dans `src/web/devServer.ts`
+- endpoints HTTP de preview :
+  - `GET /api/live`
+  - `GET /api/day?date=YYYY-MM-DD`
+  - `GET /api/month?month=YYYY-MM`
+- mode compact proche overlay
+- dashboard simple par jour/mois et par projet
+- etats vides et erreurs de lecture visibles dans l'UI
+- squelette Electron + React + Vite dans `src/electron/` et `src/renderer/`
+- IPC entre Electron et React pour les stats live
+- build desktop local via `npm run build`
 
-La page web actuelle est un banc d'essai. Elle sert a valider les donnees et le display avant de brancher Electron.
+La page web actuelle reste un banc d'essai. Elle sert a valider les donnees et le display avant de brancher Electron.
 
 ## Architecture cible
 
@@ -38,15 +50,17 @@ Le `.exe` final ne doit pas dependre d'un serveur web separe. Electron embarque 
 
 ## Phase 1 - Stabiliser le contrat data
 
+Statut : terminee.
+
 Objectif : figer une sortie propre pour toutes les interfaces.
 
-- finaliser le type `LiveTokenStats`
-- separer clairement :
+- [x] finaliser le type `LiveTokenStats`
+- [x] separer clairement :
   - session active
   - conversation agregee
   - quota courant
   - projet courant
-- ajouter les champs utiles au futur overlay :
+- [x] ajouter les champs utiles au futur overlay :
   - `activeSessionId`
   - `conversationId`
   - `projectPath`
@@ -56,29 +70,33 @@ Objectif : figer une sortie propre pour toutes les interfaces.
   - `quota5hPercent`
   - `quota7dPercent`
   - `updatedAt`
-- ajouter tests unitaires sur les regroupements `parentThreadId`
+- [x] ajouter tests unitaires sur les regroupements `parentThreadId`
 
 ## Phase 2 - Preview navigateur
 
+Statut : terminee.
+
 Objectif : valider l'UI sans Electron.
 
-- garder `npm.cmd run dev:web`
-- ameliorer la page actuelle :
+- [x] garder `npm.cmd run dev:web`
+- [x] ameliorer la page actuelle :
   - mode compact proche overlay
   - mode dashboard simple
   - indication "aucune session aujourd'hui"
   - affichage des erreurs de lecture
-- ajouter un endpoint :
+- [x] ajouter un endpoint :
   - `GET /api/live`
   - `GET /api/day?date=YYYY-MM-DD`
   - `GET /api/month?month=YYYY-MM`
 
 ## Phase 3 - Squelette Electron + React + TypeScript
 
+Statut : terminee.
+
 Objectif : creer la vraie app desktop.
 
-- installer Electron, React, Vite et TypeScript
-- creer la structure :
+- [x] installer Electron, React, Vite et TypeScript
+- [x] creer la structure :
 
 ```txt
 src/
@@ -93,29 +111,33 @@ src/
 └── web/
 ```
 
-- creer une fenetre Electron simple
-- charger React dans la fenetre
-- garder `core/` independant d'Electron
+- [x] creer une fenetre Electron simple
+- [x] charger React dans la fenetre
+- [x] garder `core/` independant d'Electron
 
 ## Phase 4 - IPC entre Electron et React
 
+Statut : terminee.
+
 Objectif : remplacer l'API HTTP par IPC.
 
-- exposer dans `preload.ts` :
+- [x] exposer dans `preload.ts` :
 
 ```ts
 window.codexTokens.getLiveStats()
 window.codexTokens.onLiveStatsUpdated(callback)
 ```
 
-- dans `main.ts` :
-  - appeler `getLiveTokenStats()`
-  - envoyer les updates au renderer
-  - gerer les erreurs proprement
+- [x] dans `main.ts` :
+  - [x] appeler `getLiveTokenStats()`
+  - [x] envoyer les updates au renderer
+  - [x] gerer les erreurs proprement
 
 Le renderer ne doit jamais lire directement le filesystem.
 
 ## Phase 5 - Watcher live
+
+Statut : a faire.
 
 Objectif : supprimer le polling et reagir aux changements.
 
@@ -134,6 +156,8 @@ Objectif : supprimer le polling et reagir aux changements.
 En V1, un reparsing complet du jour est acceptable. On optimisera ensuite avec lecture incrementale.
 
 ## Phase 6 - Overlay Electron
+
+Statut : a faire.
 
 Objectif : afficher une fenetre overlay utilisable au-dessus de Codex.
 
@@ -165,6 +189,8 @@ new BrowserWindow({
 
 ## Phase 7 - Dashboard
 
+Statut : a faire.
+
 Objectif : ajouter une vue stats complete.
 
 - stats aujourd'hui
@@ -179,6 +205,8 @@ Objectif : ajouter une vue stats complete.
 Le dashboard peut reutiliser les scans jour/mois deja presents.
 
 ## Phase 8 - Stockage local
+
+Statut : a faire.
 
 Objectif : accelerer les stats et conserver l'historique.
 
@@ -201,6 +229,8 @@ SQLite = cache + historique + stats rapides
 
 ## Phase 9 - Settings
 
+Statut : a faire.
+
 Objectif : rendre l'app configurable.
 
 - chemin Codex custom
@@ -212,6 +242,8 @@ Objectif : rendre l'app configurable.
 - choix du raccourci clavier
 
 ## Phase 10 - Packaging
+
+Statut : a faire.
 
 Objectif : produire les builds desktop.
 
@@ -226,10 +258,8 @@ Objectif : produire les builds desktop.
 
 ## Ordre recommande immediat
 
-1. Stabiliser `LiveTokenStats`
-2. Ameliorer la preview navigateur avec mode compact
-3. Creer le squelette Electron/Vite/React
-4. Brancher IPC `getLiveStats`
-5. Creer l'overlay always-on-top
-6. Ajouter le watcher live
-
+1. Ajouter le watcher live
+2. Creer l'overlay always-on-top
+3. Enrichir le dashboard renderer
+4. Ajouter settings et stockage local
+5. Preparer le packaging desktop
