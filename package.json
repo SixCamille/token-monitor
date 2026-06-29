@@ -3,14 +3,27 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
+  "main": "dist/electron/main.js",
   "scripts": {
-    "build": "node node_modules/typescript/bin/tsc -p tsconfig.json",
+    "build": "npm run build:main && npm run build:renderer",
+    "build:main": "node node_modules/typescript/bin/tsc -p tsconfig.json",
+    "build:renderer": "node node_modules/typescript/bin/tsc -p tsconfig.renderer.json --noEmit && node node_modules/vite/bin/vite.js build",
+    "dev:electron": "npm run build && electron dist/electron/main.js",
     "dev:web": "node node_modules/typescript/bin/tsc -p tsconfig.json && node dist/web/devServer.js",
     "parse:codex": "node node_modules/typescript/bin/tsc -p tsconfig.json && node dist/cli/parseCodexLogCli.js",
     "test": "node node_modules/typescript/bin/tsc -p tsconfig.json && node --test \"dist/**/*.test.js\""
   },
+  "dependencies": {
+    "react": "^19.2.7",
+    "react-dom": "^19.2.7"
+  },
   "devDependencies": {
     "@types/node": "^22.0.0",
-    "typescript": "^5.0.0"
+    "@types/react": "^19.2.17",
+    "@types/react-dom": "^19.2.3",
+    "@vitejs/plugin-react": "^6.0.2",
+    "electron": "^42.4.0",
+    "typescript": "^5.0.0",
+    "vite": "^8.0.16"
   }
 }

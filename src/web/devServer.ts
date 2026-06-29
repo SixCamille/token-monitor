@@ -474,7 +474,7 @@ function renderPage(): string {
           </div>
           <div class="muted" id="compactProject">--</div>
         </div>
-        <div class="empty" id="compactEmpty" hidden>No Codex activity today.</div>
+        <div class="empty" id="compactEmpty" hidden>Aucune session Codex aujourd'hui.</div>
       </section>
 
       <section id="dashboardView" class="view" aria-label="Dashboard preview">
@@ -643,7 +643,7 @@ function renderPage(): string {
           nodes.compactProject.textContent = "--";
           setBar(nodes.compactQuota5hBar, 0);
           setBar(nodes.compactQuota7dBar, 0);
-          nodes.status.textContent = "No Codex activity today";
+          nodes.status.textContent = "Aucune session Codex aujourd'hui";
           return;
         }
 
@@ -725,6 +725,17 @@ function renderPage(): string {
         }
       }
 
+      async function refreshLiveSafely() {
+        try {
+          await refreshLive();
+        } catch (error) {
+          nodes.status.className = "status error";
+          nodes.status.textContent = error.message;
+          nodes.dashboardError.hidden = false;
+          nodes.dashboardError.textContent = error.message;
+        }
+      }
+
       nodes.compactTab.addEventListener("click", () => setMode("compact"));
       nodes.dashboardTab.addEventListener("click", () => setMode("dashboard"));
       nodes.refreshButton.addEventListener("click", refresh);
@@ -732,7 +743,7 @@ function renderPage(): string {
       nodes.monthInput.addEventListener("change", refresh);
 
       refresh();
-      setInterval(refreshLive, 2000);
+      setInterval(refreshLiveSafely, 2000);
     </script>
   </body>
 </html>`;
